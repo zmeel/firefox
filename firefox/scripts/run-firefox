@@ -1,0 +1,34 @@
+#!/bin/bash
+# Houdt Firefox draaiende: stopt Firefox of crasht hij, dan start hij opnieuw.
+# Zo blijf je nooit achter met een leeg, zwart scherm.
+
+set -uo pipefail
+
+readonly PROFILE_DIR=/data/profile
+readonly SECONDS_BETWEEN_STARTS=2
+
+# Een oud slot blijft achter als de container hard is gestopt.
+# Firefox denkt dan dat hij al draait en weigert te starten.
+remove_old_lock() {
+  rm -f "${PROFILE_DIR}/lock" "${PROFILE_DIR}/.parentlock"
+}
+
+# LD_PRELOAD laadt hulpbestanden voor gamepad en webcam in Firefox.
+# Die gebruiken we niet, dus Firefox start zonder.
+start_firefox() {
+  env --unset=LD_PRELOAD MOZ_ENABLE_WAYLAND=1 \
+    firefox --no-remote --profile "${PROFILE_DIR}"
+}
+
+main() {
+  mkdir -p "${PROFILE_DIR}"
+
+  while true; do
+    remove_old_lock
+    start_firefox
+    echo "Firefox is gestopt (code $?) en start opnieuw."
+    sleep "${SECONDS_BETWEEN_STARTS}"
+  done
+}
+
+main

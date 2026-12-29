@@ -1,0 +1,57 @@
+#!/bin/bash
+# Startpunt van de container: controleert het wachtwoord en start Selkies.
+# Selkies start daarna Firefox via het script "run-firefox".
+
+set -euo pipefail
+
+readonly RUNTIME_DIR=/run/firefox
+readonly PASSWORD_FILE="${RUNTIME_DIR}/password"
+readonly MINIMUM_PASSWORD_LENGTH=12
+
+stop_with_error() {
+  echo "FOUT: $1" >&2
+  exit 1
+}
+
+# Haalt regeleinden weg, want die maken een goed wachtwoord ongeldig.
+clean_password() {
+  printf '%s' "${FIREFOX_PASSWORD:-}" | tr -d '\r\n'
+}
+
+save_password() {
+  local password
+  password="$(clean_password)"
+
+  if (( ${#password} < MINIMUM_PASSWORD_LENGTH )); then
+    stop_with_error "FIREFOX_PASSWORD moet minstens ${MINIMUM_PASSWORD_LENGTH} tekens hebben."
+  fi
+
+  (umask 077 && printf '%s' "${password}" > "${PASSWORD_FILE}")
+  unset FIREFOX_PASSWORD # Firefox hoeft het wachtwoord niet te kennen.
+}
+
+check_data_folder() {
+  if [[ ! -w /data ]]; then
+    stop_with_error "Geen schrijfrechten op /data. Geef gebruiker 1000 toegang tot deze map."
+  fi
+}
+
+start_selkies() {
+  exec /opt/selkies/bin/selkies session \
+    --runtime-dir="${RUNTIME_DIR}/session" \
+    --wayland=true \
+    --wayland-session=run-firefox \
+    --addr=0.0.0.0 \
+    --port=8080 \
+    --enable-basic-auth=true \
+    --basic-auth-user=firefox \
+    --basic-auth-password-file="${PASSWORD_FILE}"
+}
+
+main() {
+  check_data_folder
+  save_password
+  start_selkies
+}
+
+main

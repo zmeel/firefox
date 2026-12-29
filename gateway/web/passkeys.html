@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Passkeys – Firefox</title>
+  <link rel="stylesheet" href="/gateway/files/style.css">
+  <script src="/gateway/files/passkey.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Passkey maken</h1>
+    {{if .Count}}
+      <p>Aantal passkeys: {{.Count}}. Maak er hier nog een, bijvoorbeeld voor een ander apparaat.</p>
+    {{else}}
+      <p>Je logt voortaan in met je vingerafdruk, gezicht of pincode. Het wachtwoord werkt daarna niet meer.</p>
+    {{end}}
+    <button id="register" disabled>Passkey maken</button>
+    <p id="message" role="alert"></p>
+    {{if .Count}}
+      <p><a href="/">Naar Firefox</a></p>
+      <form method="post" action="/gateway/logout"><button class="quiet">Uitloggen</button></form>
+    {{end}}
+  </main>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inloggen – Firefox</title>
+  <link rel="stylesheet" href="/gateway/files/style.css">
+  <script src="/gateway/files/passkey.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Firefox</h1>
+    {{if .HasPasskey}}
+      <button id="login" disabled>Inloggen met passkey</button>
+      <p id="message" role="alert"></p>
+    {{else}}
+      <p>Welkom! Vul één keer je wachtwoord in. Daarna maak je een passkey.</p>
+      <form method="post" action="/gateway/password">
+        <label for="password">Wachtwoord</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+        <button>Verder</button>
+      </form>
+      {{if .WrongPassword}}<p role="alert">Dat wachtwoord klopt niet.</p>{{end}}
+    {{end}}
+  </main>
+</body>
+</html>

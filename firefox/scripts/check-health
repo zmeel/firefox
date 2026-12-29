@@ -1,0 +1,14 @@
+#!/bin/bash
+# Gezond betekent: de webpagina is bereikbaar én Firefox draait echt.
+
+set -euo pipefail
+
+webpage_is_reachable() {
+  : < /dev/tcp/127.0.0.1/8080
+}
+
+firefox_is_running() {
+  pgrep --full '^/usr/lib/firefox/firefox' > /dev/null
+}
+
+webpage_is_reachable && firefox_is_running

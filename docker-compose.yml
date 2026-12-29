@@ -1,0 +1,52 @@
+# Beveiliging die voor beide containers geldt.
+x-security: &security
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  # Het inlogpoortje: de enige container die van buiten bereikbaar is.
+  gateway:
+    <<: *security
+    image: ghcr.io/zmeel/firefox-gateway:latest
+    container_name: firefox-gateway
+    environment:
+      FIREFOX_DOMAIN: ${FIREFOX_DOMAIN:?Zet FIREFOX_DOMAIN in het bestand .env}
+      FIREFOX_PASSWORD: ${FIREFOX_PASSWORD:?Zet FIREFOX_PASSWORD in het bestand .env}
+      FIREFOX_URL: http://firefox:8080
+    ports:
+      - "127.0.0.1:3340:8080" # Alleen op de NAS zelf, voor je tunnel
+    volumes:
+      - passkeys:/data
+    networks: [outside, inside]
+    mem_limit: 128m
+
+  # Firefox zelf: alleen bereikbaar via het poortje.
+  firefox:
+    <<: *security
+    image: ghcr.io/zmeel/firefox:latest
+    container_name: firefox-browser
+    environment:
+      TZ: Europe/Amsterdam
+      FIREFOX_PASSWORD: ${FIREFOX_PASSWORD}
+    volumes:
+      - profile:/data
+    networks: [inside, internet]
+    tmpfs:
+      - /tmp:mode=1777
+      - /run/firefox:uid=1000,gid=1000,mode=0700
+    init: true
+    shm_size: 1gb
+    mem_limit: 6g
+
+networks:
+  outside:  # Van je tunnel naar het poortje
+  internet: # Van Firefox naar websites
+  inside:   # Tussen het poortje en Firefox
+    internal: true
+
+volumes:
+  passkeys:
+  profile:

@@ -1,0 +1,49 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  display: grid;
+  min-height: 100dvh;
+  margin: 0;
+  place-items: center;
+}
+
+main {
+  box-sizing: border-box;
+  width: min(24rem, 100%);
+  padding: 2rem;
+}
+
+button,
+input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-block: 0.5rem;
+  padding: 0.8rem;
+  border: 1px solid #8888;
+  border-radius: 0.6rem;
+  font: inherit;
+}
+
+button {
+  border: 0;
+  background: #6a3fd1;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+button.quiet {
+  background: #8883;
+  color: inherit;
+}
+
+[role="alert"] {
+  color: light-dark(#b3261e, #ffb4ab);
+}

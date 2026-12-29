@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "node login.e2e.js"
+  },
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}
