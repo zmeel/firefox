@@ -4,7 +4,7 @@
 # Stap 1: Selkies ophalen en controleren.
 # Selkies toont het Firefox-venster in je eigen browser.
 # ---------------------------------------------------------------------------
-FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS selkies
+FROM debian:trixie-slim AS selkies
 
 ARG SELKIES_VERSION=2.3.1
 ARG SELKIES_SHA256=2b8d365558fbbe7fcabc5b40dc5b1be4a2a633c2111ae1e5e354d6daa7bc8cda
@@ -26,13 +26,17 @@ ADD --checksum=sha256:3ecc63922b7795eb23fdc449ff9396f9114cb3cf186d6f5b53ad4cc3eb
 # ---------------------------------------------------------------------------
 # Stap 2: de uiteindelijke image, met alleen Firefox en Selkies.
 # ---------------------------------------------------------------------------
-FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+FROM debian:trixie-slim
 
 # Leeg = nieuwste versie. Vastzetten kan met bijvoorbeeld "162.0.2~build1".
 ARG FIREFOX_VERSION=""
 
 COPY --from=selkies --chmod=644 /opt/mozilla.asc /etc/apt/keyrings/mozilla.asc
 COPY mozilla.sources mozilla.pref /tmp/apt/
+
+# De inhoudsopgave van Mozilla. Docker kijkt bij elke build of die is veranderd.
+# Zo ja, dan wordt Firefox hieronder opnieuw geïnstalleerd en niet uit de cache gehaald.
+ADD https://packages.mozilla.org/apt/dists/mozilla/InRelease /tmp/apt/
 
 RUN apt-get update \
  && apt-get install --yes --no-install-recommends ca-certificates \

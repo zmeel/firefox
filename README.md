@@ -38,7 +38,7 @@ Zodra je passkey bestaat, werkt het wachtwoord niet meer op de inlogpagina.
 |---|---|
 | Een tweede apparaat toevoegen | Log in en open `/gateway/passkeys` op je domein |
 | Uitloggen | Open `/gateway/passkeys` en kies *Uitloggen* |
-| Firefox bijwerken | `sudo docker compose build --no-cache firefox && sudo docker compose up -d` |
+| Firefox bijwerken | `sudo docker compose build --pull && sudo docker compose up -d` |
 | Terug naar een oudere Firefox | Vul `FIREFOX_VERSION` in `.env` in en werk daarna bij zoals hierboven |
 
 ### Passkey kwijt?
