@@ -1,5 +1,5 @@
 // Doorloopt alles zoals een bezoeker: wachtwoord, passkey maken, Firefox zien,
-// uitloggen en weer inloggen met de passkey.
+// uitloggen, weer inloggen met de passkey en overal uitloggen.
 //
 // Gebruik: FIREFOX_PASSWORD=... node tests/login.e2e.js
 "use strict";
@@ -92,18 +92,33 @@ async function logoutAndLoginAgain(page) {
   await page.waitForURL(`https://${DOMAIN}/`);
 }
 
+// Ook een tabblad dat nog open staat, moet dan terug naar de inlogpagina.
+async function logoutEverywhere(page) {
+  const otherTab = await page.context().newPage();
+  await otherTab.goto(`https://${DOMAIN}/gateway/passkeys`);
+  await otherTab.click("text=Overal uitloggen");
+  await page.waitForURL(`https://${DOMAIN}/gateway/login`, { timeout: 20_000 });
+}
+
+async function openPage(browser) {
+  const screen = { viewport: { width: 1792, height: 921 }, deviceScaleFactor: 2 };
+  const context = await browser.newContext(screen);
+  return context.newPage();
+}
+
 async function main() {
   const tunnel = await startTunnel();
   const browser = await openBrowser();
   try {
-    const page = await browser.newPage({ viewport: { width: 1792, height: 921 }, deviceScaleFactor: 2 });
+    const page = await openPage(browser);
     await addVirtualPasskeyDevice(page);
     await createFirstPasskey(page);
     await expectFirefoxPicture(page);
     await logoutAndLoginAgain(page);
     await expectFirefoxPicture(page);
     await page.screenshot({ path: process.env.SCREENSHOT ?? "/dev/null", type: "png", scale: "css" });
-    console.log("GOED: passkey maken, uitloggen en opnieuw inloggen werkt.");
+    await logoutEverywhere(page);
+    console.log("GOED: passkey maken, opnieuw inloggen en overal uitloggen werkt.");
   } finally {
     await browser.close();
     tunnel.close();

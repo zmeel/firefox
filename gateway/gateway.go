@@ -11,8 +11,10 @@ import (
 const (
 	pathLogin          = "/gateway/login"
 	pathLogout         = "/gateway/logout"
+	pathLogoutAll      = "/gateway/logout-everywhere"
 	pathPassword       = "/gateway/password"
 	pathPasskeys       = "/gateway/passkeys"
+	pathRemove         = "/gateway/passkeys/remove"
 	pathLoginBegin     = "/gateway/passkey/login/begin"
 	pathLoginFinish    = "/gateway/passkey/login/finish"
 	pathRegisterBegin  = "/gateway/passkey/register/begin"
@@ -25,18 +27,18 @@ type Gateway struct {
 	config          Config
 	passkeys        *PasskeyStore
 	sessions        *SessionStore
-	challenges      *ChallengeStore
+	challenges      *ChallengeBox
 	passwordLimiter *AttemptLimiter
 	webauthn        *webauthn.WebAuthn
 	firefox         *httputil.ReverseProxy
 }
 
-func newGateway(config Config) (*Gateway, error) {
-	passkeys, err := openPasskeyStore(passkeyFile)
+func newGateway(config Config, passkeys *PasskeyStore, firefoxPassword string) (*Gateway, error) {
+	checker, err := newPasskeyChecker(config)
 	if err != nil {
 		return nil, err
 	}
-	checker, err := newPasskeyChecker(config)
+	challenges, err := newChallengeBox()
 	if err != nil {
 		return nil, err
 	}
@@ -44,10 +46,10 @@ func newGateway(config Config) (*Gateway, error) {
 		config:          config,
 		passkeys:        passkeys,
 		sessions:        newSessionStore(),
-		challenges:      newChallengeStore(),
+		challenges:      challenges,
 		passwordLimiter: newAttemptLimiter(),
 		webauthn:        checker,
-		firefox:         newFirefoxProxy(config),
+		firefox:         newFirefoxProxy(config, firefoxPassword),
 	}, nil
 }
 
@@ -61,10 +63,12 @@ func (gateway *Gateway) routes() http.Handler {
 	mux.HandleFunc("POST "+pathLoginFinish, gateway.finishPasskeyLogin)
 
 	mux.HandleFunc("GET "+pathPasskeys, gateway.requireLogin(accessSetup, gateway.showPasskeys))
-	mux.HandleFunc("POST "+pathRegisterBegin, gateway.requireLogin(accessSetup, gateway.beginRegistration))
-	mux.HandleFunc("POST "+pathRegisterFinish, gateway.requireLogin(accessSetup, gateway.finishRegistration))
+	mux.HandleFunc("POST "+pathRegisterBegin, gateway.requireRecentLogin(gateway.beginRegistration))
+	mux.HandleFunc("POST "+pathRegisterFinish, gateway.requireRecentLogin(gateway.finishRegistration))
+	mux.HandleFunc("POST "+pathRemove, gateway.requireRecentLogin(gateway.removePasskey))
 	mux.HandleFunc("POST "+pathLogout, gateway.requireLogin(accessSetup, gateway.logout))
-	mux.HandleFunc("/", gateway.requireLogin(accessFirefox, gateway.firefox.ServeHTTP))
+	mux.HandleFunc("POST "+pathLogoutAll, gateway.requireLogin(accessFirefox, gateway.logoutEverywhere))
+	mux.HandleFunc("/", gateway.requireLogin(accessFirefox, gateway.openFirefox))
 	return gateway.rejectOtherWebsites(mux)
 }
 

@@ -13,22 +13,31 @@ import (
 
 const testPassword = "een-goed-wachtwoord"
 
+const internalPassword = "intern-wachtwoord"
+
 // newTestGateway maakt een poortje met een nagebootste Firefox erachter.
 func newTestGateway(t *testing.T) *Gateway {
 	t.Helper()
-	firefox := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, password, _ := r.BasicAuth()
-		w.Write([]byte("firefox:" + password + ":" + r.Header.Get("Cookie")))
-	}))
+	firefox := httptest.NewServer(http.HandlerFunc(fakeFirefox))
 	t.Cleanup(firefox.Close)
 	firefoxURL, _ := url.Parse(firefox.URL)
 	config := Config{Domain: "firefox.test", Password: testPassword, FirefoxURL: firefoxURL}
-	gateway, err := newGateway(config)
+	passkeys, _ := openPasskeyStore(filepath.Join(t.TempDir(), "passkeys.json"))
+	gateway, err := newGateway(config, passkeys, internalPassword)
 	if err != nil {
 		t.Fatal(err)
 	}
-	gateway.passkeys, _ = openPasskeyStore(filepath.Join(t.TempDir(), "passkeys.json"))
 	return gateway
+}
+
+// fakeFirefox vertelt wat hij kreeg. Op /video blijft de verbinding open.
+func fakeFirefox(w http.ResponseWriter, r *http.Request) {
+	_, password, _ := r.BasicAuth()
+	w.Write([]byte("firefox:" + password + ":" + r.Header.Get("Cookie")))
+	if r.URL.Path == "/video" {
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	}
 }
 
 func send(gateway *Gateway, method, path, body string, change func(*http.Request)) *httptest.ResponseRecorder {
@@ -45,7 +54,7 @@ func send(gateway *Gateway, method, path, body string, change func(*http.Request
 // loginAs geeft een aanpassing die een verzoek als ingelogd laat gelden.
 func loginAs(gateway *Gateway, access Access) func(*http.Request) {
 	recorder := httptest.NewRecorder()
-	gateway.sessions.start(recorder, httptest.NewRequest("GET", "/", nil), access)
+	gateway.sessions.start(recorder, httptest.NewRequest("GET", "/", nil), access, []byte("sleutel"))
 	cookie := recorder.Result().Cookies()[0]
 	return func(request *http.Request) { request.AddCookie(cookie) }
 }
@@ -82,7 +91,7 @@ func TestPasskeyLoginOpensFirefoxWithoutLeakingTheCookie(t *testing.T) {
 	gateway := newTestGateway(t)
 	response := send(gateway, "GET", "/", "", loginAs(gateway, accessFirefox))
 	expectStatus(t, response, http.StatusOK)
-	if body := response.Body.String(); body != "firefox:"+testPassword+":" {
+	if body := response.Body.String(); body != "firefox:"+internalPassword+":" {
 		t.Fatalf("Firefox kreeg %q", body)
 	}
 }

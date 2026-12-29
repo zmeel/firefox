@@ -9,18 +9,36 @@
 </head>
 <body>
   <main>
-    <h1>Passkey maken</h1>
-    {{if .Count}}
-      <p>Aantal passkeys: {{.Count}}. Maak er hier nog een, bijvoorbeeld voor een ander apparaat.</p>
-    {{else}}
+    {{if not .Passkeys}}
+      <h1>Passkey maken</h1>
       <p>Je logt voortaan in met je vingerafdruk, gezicht of pincode. Het wachtwoord werkt daarna niet meer.</p>
-    {{end}}
-    <button id="register" disabled>Passkey maken</button>
-    <p id="message" role="alert"></p>
-    {{if .Count}}
+      <button id="register" disabled>Passkey maken</button>
+    {{else}}
+      <h1>Mijn passkeys</h1>
+      <ul>
+        {{range .Passkeys}}
+          <li>
+            <span>Gemaakt op {{.Created}}{{if .Current}} <strong>(nu in gebruik)</strong>{{end}}</span>
+            {{if and $.MayChange (not .Current)}}
+              <form method="post" action="/gateway/passkeys/remove">
+                <input type="hidden" name="id" value="{{.ID}}">
+                <button class="quiet">Verwijderen</button>
+              </form>
+            {{end}}
+          </li>
+        {{end}}
+      </ul>
+      {{if .MayChange}}
+        <button id="register" disabled>Nog een passkey maken</button>
+      {{else}}
+        <p>Wil je iets wijzigen? Bevestig dan eerst dat jij het bent.</p>
+        <button id="confirm" disabled>Bevestigen met passkey</button>
+      {{end}}
       <p><a href="/">Naar Firefox</a></p>
       <form method="post" action="/gateway/logout"><button class="quiet">Uitloggen</button></form>
+      <form method="post" action="/gateway/logout-everywhere"><button class="quiet">Overal uitloggen</button></form>
     {{end}}
+    <p id="message" role="alert"></p>
   </main>
 </body>
 </html>

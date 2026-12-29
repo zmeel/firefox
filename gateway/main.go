@@ -35,11 +35,7 @@ func run(command string) error {
 }
 
 func startGateway() error {
-	config, err := loadConfig()
-	if err != nil {
-		return err
-	}
-	gateway, err := newGateway(config)
+	gateway, err := loadGateway()
 	if err != nil {
 		return err
 	}
@@ -51,8 +47,24 @@ func startGateway() error {
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       2 * time.Minute,
 	}
-	log.Printf("Inlogpoortje staat klaar voor %s", config.origin())
+	log.Printf("Inlogpoortje staat klaar voor %s", gateway.config.origin())
 	return server.ListenAndServe()
+}
+
+func loadGateway() (*Gateway, error) {
+	config, err := loadConfig()
+	if err != nil {
+		return nil, err
+	}
+	passkeys, err := openPasskeyStore(passkeyFile)
+	if err != nil {
+		return nil, err
+	}
+	firefoxPassword, err := openFirefoxPassword(firefoxPasswordFile)
+	if err != nil {
+		return nil, err
+	}
+	return newGateway(config, passkeys, firefoxPassword)
 }
 
 // resetPasskeys is de nooduitgang als je je passkey kwijt bent.

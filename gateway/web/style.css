@@ -47,3 +47,15 @@ button.quiet {
 [role="alert"] {
   color: light-dark(#b3261e, #ffb4ab);
 }
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  margin-block: 0.5rem;
+  padding: 0.8rem;
+  border: 1px solid #8888;
+  border-radius: 0.6rem;
+}

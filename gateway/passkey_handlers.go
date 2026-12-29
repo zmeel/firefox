@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"log"
@@ -32,24 +33,31 @@ func (gateway *Gateway) beginPasskeyLogin(w http.ResponseWriter, r *http.Request
 }
 
 func (gateway *Gateway) finishPasskeyLogin(w http.ResponseWriter, r *http.Request) {
-	data, err := gateway.challenges.take(r)
-	if err != nil {
-		refuse(w, "Inloggen verlopen, probeer het opnieuw", err)
-		return
-	}
 	limitRequestSize(w, r)
-	_, passkey, err := gateway.webauthn.FinishPasskeyLogin(gateway.findOwner, data, r)
-	if err == nil && passkey.Authenticator.CloneWarning {
-		err = errors.New("deze passkey lijkt gekopieerd")
-	}
+	passkey, err := gateway.checkPasskey(r)
 	if err != nil {
-		refuse(w, "Deze passkey werkt hier niet", err)
+		refuse(w, "Inloggen is niet gelukt, probeer het opnieuw", err)
 		return
 	}
 	if err := gateway.passkeys.update(*passkey); err != nil {
 		log.Print("Passkey bijwerken mislukt: ", err)
 	}
-	gateway.sessions.start(w, r, accessFirefox)
+	gateway.sessions.start(w, r, accessFirefox, passkey.ID)
+}
+
+func (gateway *Gateway) checkPasskey(r *http.Request) (*webauthn.Credential, error) {
+	challenge, err := gateway.challenges.open(r)
+	if err != nil {
+		return nil, err
+	}
+	_, passkey, err := gateway.webauthn.FinishPasskeyLogin(gateway.findOwner, challenge.Data, r)
+	if err != nil {
+		return nil, err
+	}
+	if passkey.Authenticator.CloneWarning {
+		return nil, errors.New("deze passkey lijkt gekopieerd")
+	}
+	return passkey, gateway.challenges.spend(challenge)
 }
 
 func (gateway *Gateway) findOwner(_, userID []byte) (webauthn.User, error) {
@@ -62,45 +70,71 @@ func (gateway *Gateway) findOwner(_, userID []byte) (webauthn.User, error) {
 
 func (gateway *Gateway) beginRegistration(w http.ResponseWriter, r *http.Request) {
 	owner := gateway.passkeys.currentOwner()
-	existing := webauthn.Credentials(owner.Passkeys).CredentialDescriptors()
+	existing := webauthn.Credentials(owner.WebAuthnCredentials()).CredentialDescriptors()
 	question, data, err := gateway.webauthn.BeginRegistration(owner, webauthn.WithExclusions(existing))
 	gateway.sendQuestion(w, question, data, err)
 }
 
 func (gateway *Gateway) finishRegistration(w http.ResponseWriter, r *http.Request) {
-	data, err := gateway.challenges.take(r)
-	if err != nil {
-		refuse(w, "Aanmaken verlopen, probeer het opnieuw", err)
-		return
-	}
-	if gateway.setupIsOver(r) {
-		refuse(w, "Log in met je bestaande passkey", errors.New("er is al een passkey"))
-		return
-	}
 	limitRequestSize(w, r)
-	if err := gateway.savePasskey(data, r); err != nil {
-		refuse(w, "Passkey aanmaken mislukt", err)
+	passkey, err := gateway.createPasskey(r)
+	if err != nil {
+		refuse(w, "Passkey aanmaken mislukt, probeer het opnieuw", err)
 		return
 	}
-	gateway.sessions.start(w, r, accessFirefox)
+	gateway.sessions.start(w, r, accessFirefox, passkey.ID)
 }
 
-func (gateway *Gateway) savePasskey(data webauthn.SessionData, r *http.Request) error {
-	passkey, err := gateway.webauthn.FinishRegistration(gateway.passkeys.currentOwner(), data, r)
+func (gateway *Gateway) createPasskey(r *http.Request) (*webauthn.Credential, error) {
+	challenge, err := gateway.challenges.open(r)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return gateway.passkeys.add(*passkey)
+	passkey, err := gateway.webauthn.FinishRegistration(gateway.passkeys.currentOwner(), challenge.Data, r)
+	if err != nil {
+		return nil, err
+	}
+	if err := gateway.challenges.spend(challenge); err != nil {
+		return nil, err
+	}
+	return passkey, gateway.passkeys.add(*passkey)
 }
 
-// setupIsOver: met alleen het wachtwoord mag je geen tweede passkey maken.
-func (gateway *Gateway) setupIsOver(r *http.Request) bool {
-	return gateway.passkeys.count() > 0 && gateway.sessions.accessOf(r) < accessFirefox
+// removePasskey logt ook alle andere apparaten uit.
+func (gateway *Gateway) removePasskey(w http.ResponseWriter, r *http.Request) {
+	limitRequestSize(w, r)
+	id, err := base64.RawURLEncoding.DecodeString(r.PostFormValue("id"))
+	if err != nil || gateway.sessions.usesPasskey(r, id) {
+		http.Error(w, "Deze passkey kun je nu niet verwijderen", http.StatusBadRequest)
+		return
+	}
+	if err := gateway.passkeys.remove(id); err != nil {
+		refuse(w, "Verwijderen is niet gelukt", err)
+		return
+	}
+	gateway.sessions.stopOthers(r)
+	http.Redirect(w, r, pathPasskeys, http.StatusSeeOther)
+}
+
+// mayChangePasskeys: met alleen een gestolen cookie kun je geen passkeys
+// wijzigen, want daarvoor moet je kort geleden zelf zijn ingelogd.
+func (gateway *Gateway) mayChangePasskeys(r *http.Request) bool {
+	return gateway.passkeys.count() == 0 || gateway.sessions.startedRecently(r)
+}
+
+func (gateway *Gateway) requireRecentLogin(next http.HandlerFunc) http.HandlerFunc {
+	return gateway.requireLogin(accessSetup, func(w http.ResponseWriter, r *http.Request) {
+		if !gateway.mayChangePasskeys(r) {
+			http.Error(w, "Ververs de pagina en bevestig eerst met je passkey", http.StatusForbidden)
+			return
+		}
+		next(w, r)
+	})
 }
 
 func (gateway *Gateway) sendQuestion(w http.ResponseWriter, question any, data *webauthn.SessionData, err error) {
 	if err == nil {
-		err = gateway.challenges.save(w, data)
+		err = gateway.challenges.send(w, data)
 	}
 	if err != nil {
 		refuse(w, "Het lukt nu niet, probeer het later opnieuw", err)

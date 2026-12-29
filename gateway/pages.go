@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"encoding/base64"
 	"html/template"
 	"log"
 	"net/http"
@@ -22,8 +23,34 @@ func (gateway *Gateway) showLogin(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-func (gateway *Gateway) showPasskeys(w http.ResponseWriter, _ *http.Request) {
-	showPage(w, "passkeys.html", map[string]int{"Count": gateway.passkeys.count()})
+// PasskeyRow is een regel in het overzicht van je passkeys.
+type PasskeyRow struct {
+	ID      string
+	Created string
+	Current bool // Hiermee ben je nu ingelogd
+}
+
+func (gateway *Gateway) showPasskeys(w http.ResponseWriter, r *http.Request) {
+	showPage(w, "passkeys.html", map[string]any{
+		"Passkeys":  gateway.passkeyRows(r),
+		"MayChange": gateway.mayChangePasskeys(r),
+	})
+}
+
+func (gateway *Gateway) passkeyRows(r *http.Request) []PasskeyRow {
+	var rows []PasskeyRow
+	for _, passkey := range gateway.passkeys.currentOwner().Passkeys {
+		created := "onbekende datum"
+		if !passkey.Created.IsZero() {
+			created = passkey.Created.Format("02-01-2006")
+		}
+		rows = append(rows, PasskeyRow{
+			ID:      base64.RawURLEncoding.EncodeToString(passkey.ID),
+			Created: created,
+			Current: gateway.sessions.usesPasskey(r, passkey.ID),
+		})
+	}
+	return rows
 }
 
 func showPage(w http.ResponseWriter, name string, data any) {

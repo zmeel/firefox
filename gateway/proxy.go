@@ -11,12 +11,12 @@ import (
 const firefoxUser = "firefox"
 
 // newFirefoxProxy stuurt ingelogde bezoekers door naar de Firefox-container.
-func newFirefoxProxy(config Config) *httputil.ReverseProxy {
+func newFirefoxProxy(config Config, password string) *httputil.ReverseProxy {
 	return &httputil.ReverseProxy{
 		Rewrite: func(request *httputil.ProxyRequest) {
 			request.SetURL(config.FirefoxURL)
 			request.Out.Host = request.In.Host
-			request.Out.SetBasicAuth(firefoxUser, config.Password)
+			request.Out.SetBasicAuth(firefoxUser, password)
 			removeGatewayCookies(request.Out)
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
@@ -24,6 +24,12 @@ func newFirefoxProxy(config Config) *httputil.ReverseProxy {
 			http.Error(w, "Firefox start nog op. Ververs de pagina over een halve minuut.", http.StatusBadGateway)
 		},
 	}
+}
+
+func (gateway *Gateway) openFirefox(w http.ResponseWriter, r *http.Request) {
+	request, finish := gateway.sessions.follow(r)
+	defer finish()
+	gateway.firefox.ServeHTTP(w, request)
 }
 
 // removeGatewayCookies houdt jouw login geheim voor de Firefox-container.

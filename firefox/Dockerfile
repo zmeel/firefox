@@ -55,7 +55,7 @@ COPY --chmod=755 scripts/ /usr/local/bin/
 
 # Firefox en Selkies draaien als gewone gebruiker, nooit als root.
 RUN useradd --uid 1000 --user-group --home-dir /data --shell /usr/sbin/nologin firefox \
- && install --directory --owner=firefox --group=firefox --mode=0700 /data
+ && install --directory --owner=firefox --group=firefox --mode=0700 /data /shared
 
 # Beeld: normale resolutie in plaats van Retina. Dit scheelt de meeste rekenkracht.
 ENV SELKIES_USE_CSS_SCALING="true|locked" \

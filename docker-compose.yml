@@ -22,6 +22,7 @@ services:
       - "127.0.0.1:3340:8080" # Alleen op de NAS zelf, voor je tunnel
     volumes:
       - passkeys:/data
+      - shared:/shared
     networks: [outside, inside]
     mem_limit: 128m
 
@@ -35,9 +36,12 @@ services:
     container_name: firefox-browser
     environment:
       TZ: Europe/Amsterdam
-      FIREFOX_PASSWORD: ${FIREFOX_PASSWORD}
     volumes:
       - profile:/data
+      - shared:/shared:ro # Alleen het interne wachtwoord
+    depends_on:
+      gateway:
+        condition: service_healthy
     networks: [inside, internet]
     tmpfs:
       - /tmp:mode=1777
@@ -60,3 +64,4 @@ networks:
 volumes:
   passkeys:
   profile:
+  shared:

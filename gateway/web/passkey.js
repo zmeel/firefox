@@ -38,7 +38,7 @@ function explain(error) {
 }
 
 // De knop staat uit in de pagina en gaat pas aan als dit script klaar is.
-function connectButton(id, action) {
+function connectButton(id, action, nextPage) {
   const button = document.getElementById(id);
   if (!button) return;
   button.disabled = false;
@@ -46,7 +46,7 @@ function connectButton(id, action) {
     button.disabled = true;
     try {
       await action();
-      location.assign("/");
+      location.assign(nextPage);
     } catch (error) {
       document.getElementById("message").textContent = explain(error);
       button.disabled = false;
@@ -54,5 +54,6 @@ function connectButton(id, action) {
   });
 }
 
-connectButton("login", login);
-connectButton("register", register);
+connectButton("login", login, "/");
+connectButton("confirm", login, "/gateway/passkeys");
+connectButton("register", register, "/");

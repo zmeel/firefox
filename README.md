@@ -37,9 +37,14 @@ Zodra je passkey bestaat, werkt het wachtwoord niet meer op de inlogpagina.
 | Ik wil… | Zo doe je dat |
 |---|---|
 | Een tweede apparaat toevoegen | Log in en open `/gateway/passkeys` op je domein |
-| Uitloggen | Open `/gateway/passkeys` en kies *Uitloggen* |
+| Een passkey verwijderen | Open `/gateway/passkeys` en kies *Verwijderen*. Andere apparaten worden dan uitgelogd |
+| Uitloggen | Open `/gateway/passkeys` en kies *Uitloggen* of *Overal uitloggen* |
 | Firefox bijwerken | `sudo docker compose build --pull && sudo docker compose up -d` |
 | Terug naar een oudere Firefox | Vul `FIREFOX_VERSION` in `.env` in en werk daarna bij zoals hierboven |
+
+Je moet opnieuw inloggen als Firefox 2 uur gesloten is geweest, en in elk geval
+na 24 uur. Passkeys wijzigen kan alleen tot 5 minuten na het inloggen. Daarna
+vraagt de pagina eerst om een bevestiging met je passkey.
 
 ### Passkey kwijt?
 
@@ -87,7 +92,8 @@ afscherming zwakker, dus doe het alleen als het nodig is.
 Retina-resolutie. Dat scheelt een NAS zonder videokaart het meeste werk.
 
 **Veiligheid.** Beide containers draaien zonder rootrechten op een alleen-lezen
-systeem. Firefox kan wel andere apparaten in je thuisnetwerk bereiken.
+systeem. Je wachtwoord komt nooit in de Firefox-container: het poortje en Firefox
+gebruiken onderling een eigen, willekeurig wachtwoord. Firefox kan wel andere apparaten in je thuisnetwerk bereiken.
 
 **Huisregel.** Functies zijn hooguit 20 regels lang. `tests/check-function-length.py`
 controleert dat.

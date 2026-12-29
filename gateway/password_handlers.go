@@ -21,7 +21,7 @@ func (gateway *Gateway) loginWithPassword(w http.ResponseWriter, r *http.Request
 		http.Redirect(w, r, pathLogin+"?fout=1", http.StatusSeeOther)
 		return
 	}
-	gateway.sessions.start(w, r, accessSetup)
+	gateway.sessions.start(w, r, accessSetup, nil)
 	http.Redirect(w, r, pathPasskeys, http.StatusSeeOther)
 }
 
@@ -34,5 +34,10 @@ func samePassword(given, expected string) bool {
 
 func (gateway *Gateway) logout(w http.ResponseWriter, r *http.Request) {
 	gateway.sessions.stop(w, r)
+	http.Redirect(w, r, pathLogin, http.StatusSeeOther)
+}
+
+func (gateway *Gateway) logoutEverywhere(w http.ResponseWriter, r *http.Request) {
+	gateway.sessions.stopEverywhere()
 	http.Redirect(w, r, pathLogin, http.StatusSeeOther)
 }

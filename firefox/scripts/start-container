@@ -1,33 +1,27 @@
 #!/bin/bash
-# Startpunt van de container: controleert het wachtwoord en start Selkies.
+# Startpunt van de container: wacht op het interne wachtwoord en start Selkies.
 # Selkies start daarna Firefox via het script "run-firefox".
 
 set -euo pipefail
 
 readonly RUNTIME_DIR=/run/firefox
-readonly PASSWORD_FILE="${RUNTIME_DIR}/password"
-readonly MINIMUM_PASSWORD_LENGTH=12
+readonly PASSWORD_FILE=/shared/firefox-password
+readonly SECONDS_TO_WAIT=60
 
 stop_with_error() {
   echo "FOUT: $1" >&2
   exit 1
 }
 
-# Haalt regeleinden weg, want die maken een goed wachtwoord ongeldig.
-clean_password() {
-  printf '%s' "${FIREFOX_PASSWORD:-}" | tr -d '\r\n'
-}
-
-save_password() {
-  local password
-  password="$(clean_password)"
-
-  if (( ${#password} < MINIMUM_PASSWORD_LENGTH )); then
-    stop_with_error "FIREFOX_PASSWORD moet minstens ${MINIMUM_PASSWORD_LENGTH} tekens hebben."
-  fi
-
-  (umask 077 && printf '%s' "${password}" > "${PASSWORD_FILE}")
-  unset FIREFOX_PASSWORD # Firefox hoeft het wachtwoord niet te kennen.
+# Het inlogpoortje maakt dit wachtwoord. Het is niet het wachtwoord uit .env.
+wait_for_password() {
+  local waited=0
+  until [[ -s "${PASSWORD_FILE}" ]]; do
+    if (( waited++ >= SECONDS_TO_WAIT )); then
+      stop_with_error "Het inlogpoortje heeft geen intern wachtwoord klaargezet."
+    fi
+    sleep 1
+  done
 }
 
 check_data_folder() {
@@ -50,7 +44,7 @@ start_selkies() {
 
 main() {
   check_data_folder
-  save_password
+  wait_for_password
   start_selkies
 }
 
