@@ -1,3 +1,5 @@
+name: firefox-passkey
+
 # Beveiliging die voor beide containers geldt.
 x-security: &security
   restart: unless-stopped
@@ -10,7 +12,7 @@ services:
   # Het inlogpoortje: de enige container die van buiten bereikbaar is.
   gateway:
     <<: *security
-    image: ghcr.io/zmeel/firefox-gateway:latest
+    build: ./gateway
     container_name: firefox-gateway
     environment:
       FIREFOX_DOMAIN: ${FIREFOX_DOMAIN:?Zet FIREFOX_DOMAIN in het bestand .env}
@@ -26,7 +28,10 @@ services:
   # Firefox zelf: alleen bereikbaar via het poortje.
   firefox:
     <<: *security
-    image: ghcr.io/zmeel/firefox:latest
+    build:
+      context: ./firefox
+      args:
+        FIREFOX_VERSION: ${FIREFOX_VERSION:-} # Leeg = nieuwste versie
     container_name: firefox-browser
     environment:
       TZ: Europe/Amsterdam

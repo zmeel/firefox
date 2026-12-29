@@ -1,28 +1,21 @@
-# Bouwt, test en publiceert beide images.
-# Elke maandag opnieuw, zodat Firefox up-to-date blijft.
+# Bouwt en test beide images. Er wordt niets gepubliceerd:
+# de NAS bouwt zijn eigen images.
 name: Bouwen en testen
 
 on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: "17 3 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
-env:
-  FIREFOX_IMAGE: ghcr.io/zmeel/firefox
-  GATEWAY_IMAGE: ghcr.io/zmeel/firefox-gateway
-
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -31,17 +24,12 @@ jobs:
       - name: Lengte van functies controleren
         run: python3 tests/check-function-length.py
 
-      - name: Images bouwen
-        run: |
-          docker build --pull --tag "$FIREFOX_IMAGE:latest" firefox
-          docker build --pull --tag "$GATEWAY_IMAGE:latest" gateway
-
-      - name: Alles starten
+      - name: Alles bouwen en starten
         run: |
           password="$(openssl rand -hex 16)"
           echo "FIREFOX_PASSWORD=$password" >> "$GITHUB_ENV"
           printf 'FIREFOX_DOMAIN=firefox.test\nFIREFOX_PASSWORD=%s\n' "$password" > .env
-          docker compose up --detach --wait --wait-timeout 120
+          docker compose up --build --detach --wait --wait-timeout 120
 
       - name: Inloggen en kijken of Firefox verschijnt
         working-directory: tests
@@ -53,16 +41,3 @@ jobs:
       - name: Logboek tonen als het misgaat
         if: failure()
         run: docker compose logs --tail 100
-
-      - name: Publiceren
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          today="$(date +%F)"
-          for image in "$FIREFOX_IMAGE" "$GATEWAY_IMAGE"; do
-            docker tag "$image:latest" "$image:$today"
-            docker push "$image:$today"
-            docker push "$image:latest"
-          done

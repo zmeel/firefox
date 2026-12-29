@@ -14,12 +14,17 @@ Je hebt een eigen domein nodig dat via https naar je NAS leidt, bijvoorbeeld met
 een Cloudflare Tunnel. Passkeys werken alleen op een echt domein, niet op een
 IP-adres.
 
-1. Zet `docker-compose.yml` en `.env.example` samen in een map op je NAS.
-2. Hernoem `.env.example` naar `.env` en vul je domein en een wachtwoord in.
-3. Start alles vanuit die map:
+1. Haal de code op je NAS, in een eigen map:
 
    ```bash
-   sudo docker compose up -d
+   sudo mkdir -p /volume1/docker/firefox-passkey && cd /volume1/docker/firefox-passkey && curl -fL https://github.com/zmeel/firefox/archive/refs/heads/main.tar.gz | sudo tar xz --strip-components=1
+   ```
+
+2. Kopieer `.env.example` naar `.env` en vul je domein en een wachtwoord in.
+3. Bouw en start alles vanuit die map. De eerste keer duurt het bouwen even:
+
+   ```bash
+   sudo docker compose up -d --build
    ```
 
 4. Laat je tunnel verwijzen naar `http://localhost:3340`.
@@ -33,8 +38,8 @@ Zodra je passkey bestaat, werkt het wachtwoord niet meer op de inlogpagina.
 |---|---|
 | Een tweede apparaat toevoegen | Log in en open `/gateway/passkeys` op je domein |
 | Uitloggen | Open `/gateway/passkeys` en kies *Uitloggen* |
-| Bijwerken | `sudo docker compose pull && sudo docker compose up -d` |
-| Terug naar een oudere versie | Vervang `latest` in `docker-compose.yml` door een datum, zoals `2026-12-29` |
+| Firefox bijwerken | `sudo docker compose build --no-cache firefox && sudo docker compose up -d` |
+| Terug naar een oudere Firefox | Vul `FIREFOX_VERSION` in `.env` in en werk daarna bij zoals hierboven |
 
 ### Passkey kwijt?
 
