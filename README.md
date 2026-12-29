@@ -61,6 +61,7 @@ sudo docker compose logs --tail 50
 | Probleem | Oplossing |
 |---|---|
 | "Verzoek van een andere website geweigerd" | `FIREFOX_DOMAIN` is niet precies het adres in je browser |
+| Lang laden en dan "Bad gateway" | De firewall van je NAS houdt de containers uit elkaar. Sta verkeer vanaf `172.16.0.0/12` toe |
 | Haperend beeld via het internet | Open de zijbalk links en verhoog bij *Video* de CRF, bijvoorbeeld naar 30 |
 | Firefox start steeds opnieuw op een oude NAS | Zie *Oude kernels* hieronder |
 

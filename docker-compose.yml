@@ -51,6 +51,11 @@ networks:
   internet: # Van Firefox naar websites
   inside:   # Tussen het poortje en Firefox
     internal: true
+    ipam:
+      config:
+        # Vast adres, omdat de firewall van een NAS vaak alleen containers
+        # uit 172.16.0.0/12 met elkaar laat praten.
+        - subnet: 172.16.200.0/28
 
 volumes:
   passkeys:
