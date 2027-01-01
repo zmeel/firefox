@@ -106,7 +106,11 @@ Retina-resolutie. Dat scheelt een NAS zonder videokaart het meeste werk.
 
 **Veiligheid.** Beide containers draaien zonder rootrechten op een alleen-lezen
 systeem. Je wachtwoord komt nooit in de Firefox-container: het poortje en Firefox
-gebruiken onderling een eigen, willekeurig wachtwoord. Firefox kan wel andere apparaten in je thuisnetwerk bereiken.
+gebruiken onderling een eigen, willekeurig wachtwoord.
+
+**Thuisnetwerk.** Je kunt in Firefox apparaten in je thuisnetwerk openen, zoals je
+NAS. Websites mogen dat niet zomaar: Firefox houdt ze tegen of vraagt eerst om
+toestemming. Die beveiliging staat vast in `firefox/policies.json`.
 
 **Huisregel.** Functies zijn hooguit 20 regels lang. `tests/check-function-length.py`
 controleert dat.
