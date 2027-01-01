@@ -20,7 +20,20 @@ IP-adres.
    sudo mkdir -p /volume1/docker/firefox-passkey && cd /volume1/docker/firefox-passkey && curl -fL https://github.com/zmeel/firefox/archive/refs/heads/main.tar.gz | sudo tar xz --strip-components=1
    ```
 
-2. Kopieer `.env.example` naar `.env` en vul je domein en een wachtwoord in.
+2. Maak het bestand `.env` en scherm het meteen af. Anders kunnen andere
+   accounts op je NAS je wachtwoord lezen:
+
+   ```bash
+   sudo cp .env.example .env && sudo chmod 600 .env
+   ```
+
+   Vul daarna je domein en een wachtwoord in. Controleer op een Synology-NAS of
+   het afschermen is gelukt. Je hoort `It's Linux mode` te zien:
+
+   ```bash
+   sudo /usr/syno/bin/synoacltool -get .env
+   ```
+
 3. Bouw en start alles vanuit die map. De eerste keer duurt het bouwen even:
 
    ```bash
